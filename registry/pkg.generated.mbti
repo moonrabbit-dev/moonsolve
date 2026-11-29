@@ -1,0 +1,32 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fantianshun9-afk/moonsolve/registry"
+
+import {
+  "fantianshun9-afk/moonsolve/range",
+  "fantianshun9-afk/moonsolve/version",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct PackageVersion {
+  name : String
+  version : @version.Version
+  dependencies : Array[(String, @range.Range)]
+}
+pub fn PackageVersion::new(String, @version.Version, Array[(String, @range.Range)]) -> Self
+
+pub struct Registry {
+  // private fields
+}
+pub fn Registry::add(Self, PackageVersion) -> Unit
+pub fn Registry::dependencies_of(Self, String, @version.Version) -> Array[(String, @range.Range)]
+pub fn Registry::new() -> Self
+pub fn Registry::package_names(Self) -> Array[String]
+pub fn Registry::versions_of(Self, String) -> Array[PackageVersion]
+
+// Type aliases
+
+// Traits
