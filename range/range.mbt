@@ -313,3 +313,86 @@ pub fn Range::complement(self : Range) -> Range {
 pub fn Range::is_subset(self : Range, other : Range) -> Bool {
   self.intersect(other.complement()).is_empty()
 }
+
+///|
+/// Whether two ranges denote exactly the same set of versions.
+pub fn Range::equal(self : Range, other : Range) -> Bool {
+  self.is_subset(other) && other.is_subset(self)
+}
+
+///|
+/// If this range contains exactly one version, return that version.
+pub fn Range::singleton(self : Range) -> @version.Version? {
+  if self.intervals.length() != 1 {
+    return None
+  }
+  let iv = self.intervals[0]
+  match (iv.low, iv.high) {
+    (Inclusive(v), Inclusive(w)) =>
+      if @version.Version::equal(v, w) {
+        Some(v)
+      } else {
+        None
+      }
+    _ => None
+  }
+}
+
+///|
+/// Render a low bound as a comparator string; empty when unbounded.
+fn low_text(b : Bound) -> String {
+  match b {
+    Unbounded => ""
+    Inclusive(v) => ">=" + v.to_string()
+    Exclusive(v) => ">" + v.to_string()
+  }
+}
+
+///|
+/// Render a high bound as a comparator string; empty when unbounded.
+fn high_text(b : Bound) -> String {
+  match b {
+    Unbounded => ""
+    Inclusive(v) => "<=" + v.to_string()
+    Exclusive(v) => "<" + v.to_string()
+  }
+}
+
+///|
+/// Human-readable rendering of the set: a bare version for a
+/// singleton (`1.2.3`), `*` for the universe, comparator pairs for
+/// an interval (`>=1.0.0 <2.0.0`), and ` || ` between intervals.
+pub fn Range::to_string(self : Range) -> String {
+  match self.singleton() {
+    Some(v) => return v.to_string()
+    None => ()
+  }
+  if self.intervals.is_empty() {
+    return "<no versions>"
+  }
+  let mut out = ""
+  let mut first = true
+  for iv in self.intervals {
+    let part = match (iv.low, iv.high) {
+      (Unbounded, Unbounded) => "*"
+      _ => {
+        let lo = low_text(iv.low)
+        let hi = high_text(iv.high)
+        if lo == "" {
+          hi
+        } else if hi == "" {
+          lo
+        } else {
+          lo + " " + hi
+        }
+      }
+    }
+    if first {
+      out = part
+      first = false
+    } else {
+      out = out + " || " + part
+    }
+  }
+  out
+}
