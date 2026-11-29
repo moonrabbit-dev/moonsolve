@@ -74,7 +74,9 @@ report 消费 solver 的推导树）：
 | `range` | 版本区间集合（约束）的表示、运算与约束字符串解析，为 Term 提供版本集合。 |
 | `registry` | 包注册表抽象：包名 → 版本列表 → 每版本的依赖清单，与数据源（内存/mock/mooncakes 索引）解耦。 |
 | `solver` | PubGrub 求解主循环：不兼容集管理、单元传播、冲突推导与学习、决策与回跳，输出解或推导树。 |
-| `report` | 把推导树渲染成人话冲突解释文本（以及面向工具的 JSON 结构）。 |
+| `report` | 把推导树渲染成分步推导文本（人话冲突解释）；SAT 时输出版本清单。v1 只做文本输出，面向工具的结构化（JSON）输出在 v2 路线图中，未实现。 |
+
+此外，`cmd/main` 是命令行示例入口（内置两个示例场景），不属于库包。
 
 **range 包的 prerelease 规则（v1，刻意从简）**：所有版本比较一律按
 SemVer 先后顺序直接比较，不做 npm 式的 prerelease 特殊门控。两个
@@ -105,27 +107,31 @@ SemVer 先后顺序直接比较，不做 npm 式的 prerelease 特殊门控。�
 
 | 评分项 | 证据计划 |
 |---|---|
-| 工程深度 | 完整的 PubGrub 实现（传播/学习/回跳/推导树）而非朴素回溯；design.md 记录算法取舍；分包设计与 `.mbti` 接口面保持小而稳。 |
-| 技术贡献 | 推导树 → 人话解释的渲染管线；随机注册表生成器 + 暴力枚举 oracle 本身即是一套可复用的求解器测试基础设施。 |
-| 生态增量 | MoonBit 首个版本求解器库（现有生态只有解析、无求解）；发布到 mooncakes 供任何工具嵌入；为 `moon` 工具链提供 MVS 之外的求解/解释能力参考实现。 |
+| 工程深度 | PubGrub 核心算法实现（传播/学习/回跳/推导树）而非朴素回溯，简化项已在「实现进展」末尾明列；design.md 记录算法取舍；公开 API 面见各包的 `pkg.generated.mbti`（由 `moon info` 生成，接口摘要见附录）。 |
+| 技术贡献 | 推导树 → 分步推导文本的渲染管线；随机注册表生成器 + 暴力枚举 oracle（位于 `solver` 测试代码中）构成一套求解器差分测试方法，可随测试命令直接复跑（见附录）。 |
+| 生态增量 | MoonBit 首个版本求解器库（现有生态只有解析、无求解）；源码已公开于 GitHub，发布 mooncakes 在本赛季后续计划中（尚未发布）；为 `moon` 工具链提供 MVS 之外的求解/解释能力参考实现。 |
 | 开发与验证 | 暴力对拍属性测试 + pubgrub-rs 场景移植 + bug 回归固化，三层验证全程留痕；提交历史按包/功能小步推进，每步 `moon test` 全绿才提交。 |
 
 ## 6. 范围切割
 
 **v1（本赛季）**：
 
-- version / range 基础包（已完成，见提交历史）；
-- registry 内存实现 + mock 数据源；
+- version / range 基础包（已完成，见提交历史）；range 约束语法含
+  `^`、`~`、比较符、逗号 AND、`||` OR、x-range、精确版本（均已实现）；
+- registry 内存实现；
 - solver 核心：传播、冲突推导与学习、决策、回跳；
 - report：推导树文本解释；
-- CLI 示例：读入示例注册表，输出解或冲突解释；
-- 三层验证齐备后发布 mooncakes 并提交验收。
+- CLI 示例（已完成）：示例注册表写死在 `cmd/main` 里（菱形依赖与
+  版本冲突两个场景），输出解或冲突解释；
+- 三层验证（已齐备，证据见附录）；
+- 剩余事项：发布 mooncakes（0.1.0）并提交验收。
 
 **v2（后续）**：
 
 - mooncakes 索引适配：直接以真实 MoonBit 生态注册表为数据源；
 - 与 `moon` 工具的集成探索（如「为什么装不上」的解释子命令原型）；
-- 更丰富的约束语法（npm 式 prerelease 门控、x-range 等）。
+- 更丰富的约束语法（npm 式 prerelease 门控等；x-range 已在 v1 实现）；
+- report 的结构化（JSON）输出，供工具直接消费推导结果。
 
 ## 实现进展
 
@@ -141,4 +147,65 @@ SemVer 先后顺序直接比较，不做 npm 式的 prerelease 特殊门控。�
 
 对拍在第 184 例抓到一个真实 bug 并已修复、固化为回归测试：最初 Term 关系按「表示集合」的纯集合代数实现，但 PubGrub 的 Term 代数是极性感知的（负项允许包未被选中：负项永不是正项的子集、两个负项永不矛盾），混合极性的 union/subset/relation 必须按 pubgrub-rs 的 `Term` 语义分情况处理；纯集合版会在带环回依赖的注册表上误报 SAT。
 
-**与完整 PubGrub 的差距（有意的简化）**：依赖不兼容按「每个版本一条」生成，未做相邻版本范围合并（正确性不受影响，推导图更长）；传播每轮全量重扫不兼容集合，未做 watched-term 增量索引；冲突学习把每个中间 prior cause 都登记为独立 Derived 不兼容（推导图更真实但更长）；决策层级计入根决策。
+**与完整 PubGrub 的差距（有意的简化）**：依赖不兼容按「每个版本一条」生成，未做相邻版本范围合并（正确性不受影响，推导图更长）；传播每轮全量重扫不兼容集合，未做 watched-term 增量索引；冲突学习把每个中间 prior cause 都登记为独立 Derived 不兼容（推导图更真实但更长）；决策层级计入根决策。因此本文对实现的一贯表述是「PubGrub 核心算法实现（含上述简化）」，不声称与 pubgrub-rs 逐项等价。
+
+## 附录：验证证据与公开 API 摘要
+
+以下输出与清单均为仓库当前状态的实测记录，可按所给命令复现。
+
+**`moon test` 原始输出**（2026-11-29 实测，全仓汇总行）：
+
+```text
+$ moon test
+Total tests: 35, passed: 35, failed: 0.
+```
+
+分包计数：`version` 6 + `range` 10 + `registry` 5 + `solver` 11
+（场景/回归 10 + 对拍属性 1）+ `report` 3 = 35。
+
+**关键测试清单**（文件名 + 代表性测试名）：
+
+| 文件 | 代表性测试 |
+|---|---|
+| `version/version_test.mbt` | `semver.org precedence chain` |
+| `range/range_test.mbt` | `caret range bounds`、`exact and x-ranges`、`prerelease follows plain SemVer order (documented v1 rule)` |
+| `registry/registry_test.mbt` | `versions are kept sorted ascending regardless of insertion order` |
+| `solver/solver_test.mbt` | `diamond dependency: ranges from both parents are intersected`、`backtracking: newest version with an unsatisfiable dependency falls back`、`regression case 184: cyclic back-dependency makes every root version fail` |
+| `solver/brute_force_test.mbt` | `property: solver agrees with brute force on random registries` |
+| `report/report_test.mbt` | `failure explanation names the conflicting packages and versions` |
+
+**暴力对拍复现命令**：对拍即上表最后一个 solver 测试，随全仓测试
+一同运行，无需额外步骤：
+
+```sh
+moon test
+```
+
+其实现在 `solver/brute_force_test.mbt`：固定 `let cases = 300`，
+每例种子由用例下标派生（`(i + 1) * 1000003 + 17`，Knuth MMIX
+常数 LCG），失败时打印完整注册表，故任何失败都可逐字复现。
+正文中提到的 1000 例压力跑是开发期间的一次性运行，未固化为
+提交版测试，不作为常规证据。
+
+**case 184 回归测试**：`solver/solver_test.mbt` 中的
+`regression case 184: cyclic back-dependency makes every root version fail`，
+固化的是对拍第 184 例抓到的极性代数 bug 的最小注册表。
+
+**关键解释文本断言**（`report/report_test.mbt` 节选，证明解释
+管线有文本级断言、非仅断言 SAT/UNSAT）：
+
+```moonbit
+let text = @report.explain_failure(err)
+assert_true(contains(text, "a 1.0.0 depends on c"))
+assert_true(contains(text, "b 1.0.0 depends on c"))
+assert_true(contains(text, "are incompatible"))
+assert_true(contains(text, "version solving failed"))
+```
+
+**公开 API 摘要**（完整定义见各包 `pkg.generated.mbti`）：
+
+- `solver`：`solve(Registry, String, Range) -> Result[Map[String, Version], SolveError]`；
+- `report`：`explain_failure(SolveError) -> String`、`describe_solution(Map[String, Version]) -> String`；
+- `registry`：`Registry::new / add / versions_of / dependencies_of`、`PackageVersion::new`；
+- `range`：`Range::parse / contains / intersect / union / complement / is_subset`；
+- `version`：`Version::parse / compare / to_string`。
