@@ -1,0 +1,5 @@
+// import {
+//   "fantianshun9-afk/moonsolve" @lib,
+// }
+
+pkgtype(kind: "executable")
