@@ -1,0 +1,20 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fantianshun9-afk/moonsolve/report"
+
+import {
+  "fantianshun9-afk/moonsolve/solver",
+  "fantianshun9-afk/moonsolve/version",
+}
+
+// Values
+pub fn describe_solution(Map[String, @version.Version]) -> String
+
+pub fn explain_failure(@solver.SolveError) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
