@@ -1,5 +1,10 @@
-// import {
-//   "fantianshun9-afk/moonsolve" @lib,
-// }
+import {
+  "moonbitlang/core/env",
+  "fantianshun9-afk/moonsolve/range",
+  "fantianshun9-afk/moonsolve/registry",
+  "fantianshun9-afk/moonsolve/report",
+  "fantianshun9-afk/moonsolve/solver",
+  "fantianshun9-afk/moonsolve/version",
+}
 
 pkgtype(kind: "executable")
