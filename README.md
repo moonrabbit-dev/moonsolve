@@ -66,7 +66,7 @@ json 1.2.0
 text 1.5.0
 ```
 
-场景 B 的输出（节选开头与结尾，完整解释共 13 行推导）：
+场景 B 的输出（全文，解释共 13 行推导）：
 
 ```text
 == Scenario B: version conflict (unsolvable) ==
@@ -77,14 +77,97 @@ lib is available as 1.0.0 and 2.0.0.
 Solving failed. Explanation:
 The root project depends on app 1.0.0.
 app 1.0.0 depends on web >=1.0.0 <2.0.0.
-...
+No versions of api match >1.0.0 <2.0.0.
+api 1.0.0 depends on lib >=1.0.0 <2.0.0.
+Because no versions of api match >1.0.0 <2.0.0 and api 1.0.0 depends on lib >=1.0.0 <2.0.0, api >=1.0.0 <2.0.0 and not lib >=1.0.0 <2.0.0 are incompatible.
+web 1.0.0 depends on lib >=2.0.0 <3.0.0.
+Because api >=1.0.0 <2.0.0 and not lib >=1.0.0 <2.0.0 are incompatible and web 1.0.0 depends on lib >=2.0.0 <3.0.0, api >=1.0.0 <2.0.0 and web 1.0.0 are incompatible.
+No versions of web match >1.0.0 <2.0.0.
+Because api >=1.0.0 <2.0.0 and web 1.0.0 are incompatible and no versions of web match >1.0.0 <2.0.0, api >=1.0.0 <2.0.0 and web >=1.0.0 <2.0.0 are incompatible.
+app 1.0.0 depends on api >=1.0.0 <2.0.0.
+Because api >=1.0.0 <2.0.0 and web >=1.0.0 <2.0.0 are incompatible and app 1.0.0 depends on api >=1.0.0 <2.0.0, app 1.0.0 and web >=1.0.0 <2.0.0 are incompatible.
 Because app 1.0.0 depends on web >=1.0.0 <2.0.0 and app 1.0.0 and web >=1.0.0 <2.0.0 are incompatible, app 1.0.0 is forbidden.
 Because the root project depends on app 1.0.0 and app 1.0.0 is forbidden, version solving failed.
 ```
 
+## 作为库使用
+
+当前状态：源码已公开于 GitHub，**mooncakes 尚未发布**（0.1.0 待
+发布）。发布后，在你的模块 `moon.mod` 中声明依赖：
+
+```moonbit
+import {
+  "moonrabbit-dev/moonsolve@0.1.0",
+}
+```
+
+或运行 `moon add moonrabbit-dev/moonsolve@0.1.0`。在需要用到的
+包的 `moon.pkg` 里导入子包：
+
+```moonbit
+import {
+  "moonrabbit-dev/moonsolve/range",
+  "moonrabbit-dev/moonsolve/registry",
+  "moonrabbit-dev/moonsolve/report",
+  "moonrabbit-dev/moonsolve/solver",
+  "moonrabbit-dev/moonsolve/version",
+}
+```
+
+调用方式（片段与 `cmd/main` 用的是同一套公开接口，已实测可
+编译运行）：先把包和版本填进内存注册表，再对根包求解；成功用
+`report` 渲染版本清单，失败渲染冲突解释。
+
+```moonbit
+fn v(s : String) -> @version.Version {
+  match @version.Version::parse(s) {
+    Ok(x) => x
+    Err(e) => abort("bad version '\{s}': \{e}")
+  }
+}
+
+fn r(s : String) -> @range.Range {
+  match @range.Range::parse(s) {
+    Ok(x) => x
+    Err(e) => abort("bad range '\{s}': \{e}")
+  }
+}
+
+fn pv(
+  name : String,
+  version : String,
+  deps : Array[(String, String)],
+) -> @registry.PackageVersion {
+  let converted : Array[(String, @range.Range)] = []
+  for (d, dr) in deps {
+    converted.push((d, r(dr)))
+  }
+  @registry.PackageVersion::new(name, v(version), converted)
+}
+
+fn main {
+  let reg = @registry.Registry::new()
+  reg.add(pv("app", "1.0.0", [("lib", "^1.0.0")]))
+  reg.add(pv("lib", "1.0.0", []))
+  reg.add(pv("lib", "1.4.0", []))
+  reg.add(pv("lib", "2.0.0", []))
+  match @solver.solve(reg, "app", r("1.0.0")) {
+    Ok(sol) => println(@report.describe_solution(sol))
+    Err(e) => println(@report.explain_failure(e))
+  }
+}
+```
+
+输出：
+
+```text
+app 1.0.0
+lib 1.4.0
+```
+
 ## 模块结构
 
-五个包，依赖方向自底向上：
+五个库包加一个命令行示例，依赖方向自底向上：
 
 | 包 | 职责 |
 |---|---|
@@ -111,7 +194,12 @@ Because the root project depends on app 1.0.0 and app 1.0.0 is forbidden, versio
    求解器与一个独立的暴力枚举 oracle：求解器报 SAT，则其解必须
    通过全部约束校验且暴力也能找到解；报 UNSAT，则暴力必须无解。
    提交版测试含 **300 个随机用例全部一致**（另做过一次性 1000 例
-   压力跑，同样全一致）。
+   压力跑，同样全一致；该压力跑未固化为提交版测试）。复现方式：
+   对拍即测试 `property: solver agrees with brute force on random
+   registries`（`solver/brute_force_test.mbt`，种子由用例下标派生、
+   固定可复现），随 `moon test` 一同运行；`moon test` 的原始输出、
+   关键测试清单与关键解释文本断言见
+   [docs/design.md](docs/design.md) 附录。
 3. **bug 回归固化**：开发中每修掉一个 bug，先把触发它的最小
    注册表固化成命名测试再修。对拍曾在第 184 例抓到一个真实 bug：
    Term 关系最初按纯集合代数实现，但 PubGrub 的 Term 代数是
@@ -123,7 +211,7 @@ Because the root project depends on app 1.0.0 and app 1.0.0 is forbidden, versio
 
 - ✅ v1 核心完成：五包 + CLI 示例 + 三层验证（2026 MoonBit
   黑客松第二赛季度参赛项目）；
-- 🚧 发布 mooncakes（0.1.0）；
+- 🚧 发布 mooncakes（0.1.0，尚未发布）；
 - 📋 v2：mooncakes 索引适配（以真实生态注册表为数据源）、与
   `moon` 工具的集成探索、npm 式 prerelease 门控等更丰富的
   约束语法。
