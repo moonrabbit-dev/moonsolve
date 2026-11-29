@@ -126,3 +126,19 @@ SemVer 先后顺序直接比较，不做 npm 式的 prerelease 特殊门控。�
 - mooncakes 索引适配：直接以真实 MoonBit 生态注册表为数据源；
 - 与 `moon` 工具的集成探索（如「为什么装不上」的解释子命令原型）；
 - 更丰富的约束语法（npm 式 prerelease 门控、x-range 等）。
+
+## 实现进展
+
+**第一阶段（已完成）**：version 包（SemVer 解析/比较/显示）、range 包（区间集合的并/交/补 + npm 风格约束解析）。16 个测试全绿。
+
+**第二阶段（已完成，2026-11-29）**：
+
+- `registry` 包：内存注册表（`PackageVersion` / `Registry`），版本按升序保存、同名同版本重加替换依赖；5 个测试。
+- `solver` 包：PubGrub 核心——Term/Incompatibility（含 Root / NoVersions / Dependency / Derived 四种 cause）、PartialSolution 累积交集、unit propagation、按官方算法的 conflict resolution（satisfier / previousSatisfier + 广义归结）与回跳、NoVersions 在决策时生成、合成根包 `$root`。决策启发式：候选最少优先（同数按包名）、选最高候选版本。
+- `report` 包：把 `SolveError` 推导图自底向上渲染成 PubGrub 风格多行英文解释（叶子行来自 Dependency / NoVersions 事实、Derived 行引用两个父结论），SAT 时输出按包名排序的版本清单；3 个测试。
+
+**验证（对拍）**：独立的暴力回溯求解器只存在于测试代码中，与主求解器在固定种子（自实现 LCG）随机小注册表上对拍：包数 2–4、每包 1–3 个版本、每版本 0–2 条随机依赖、范围模板含 ^/~/比较符/精确/区间。提交版测试含 **300 个随机用例，全部一致**（solver 说 SAT 则解通过全约束校验且满足极简性，UNSAT 则暴力无解）；另做过一次性 1000 例压力跑，同样全一致（SAT 382 / UNSAT 618）。全仓共 **35 个测试全绿**（16 + 5 + 11 + 3，其中 solver 含 10 个场景/回归测试 + 1 个对拍属性测试）。
+
+对拍在第 184 例抓到一个真实 bug 并已修复、固化为回归测试：最初 Term 关系按「表示集合」的纯集合代数实现，但 PubGrub 的 Term 代数是极性感知的（负项允许包未被选中：负项永不是正项的子集、两个负项永不矛盾），混合极性的 union/subset/relation 必须按 pubgrub-rs 的 `Term` 语义分情况处理；纯集合版会在带环回依赖的注册表上误报 SAT。
+
+**与完整 PubGrub 的差距（有意的简化）**：依赖不兼容按「每个版本一条」生成，未做相邻版本范围合并（正确性不受影响，推导图更长）；传播每轮全量重扫不兼容集合，未做 watched-term 增量索引；冲突学习把每个中间 prior cause 都登记为独立 Derived 不兼容（推导图更真实但更长）；决策层级计入根决策。
