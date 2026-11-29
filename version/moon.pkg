@@ -1,0 +1,3 @@
+import {
+  "fantianshun9-afk/moonsolve/version",
+} for "test"
