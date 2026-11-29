@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fantianshun9-afk/moonsolve/range"
+
+import {
+  "fantianshun9-afk/moonsolve/version",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type Interval
+
+pub struct Range {
+  // private fields
+}
+pub fn Range::complement(Self) -> Self
+pub fn Range::contains(Self, @version.Version) -> Bool
+pub fn Range::empty() -> Self
+pub fn Range::exact(@version.Version) -> Self
+pub fn Range::intersect(Self, Self) -> Self
+pub fn Range::is_empty(Self) -> Bool
+pub fn Range::is_subset(Self, Self) -> Bool
+pub fn Range::parse(String) -> Result[Self, String]
+pub fn Range::union(Self, Self) -> Self
+pub fn Range::universe() -> Self
+
+// Type aliases
+
+// Traits
