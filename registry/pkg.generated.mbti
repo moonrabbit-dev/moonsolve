@@ -1,9 +1,9 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "fantianshun9-afk/moonsolve/registry"
+package "moonrabbit-dev/moonsolve/registry"
 
 import {
-  "fantianshun9-afk/moonsolve/range",
-  "fantianshun9-afk/moonsolve/version",
+  "moonrabbit-dev/moonsolve/range",
+  "moonrabbit-dev/moonsolve/version",
 }
 
 // Values
