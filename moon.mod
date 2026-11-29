@@ -15,12 +15,12 @@ version = "0.1.0"
 
 readme = "README.mbt.md"
 
-repository = ""
+repository = "https://github.com/fantianshun9-afk/moonsolve"
 
 license = "Apache-2.0"
 
-keywords = [ ]
+keywords = [ "version-solver", "pubgrub", "dependency", "semver" ]
 
 preferred_target = "wasm"
 
-description = ""
+description = "A PubGrub dependency version solver for MoonBit, with human-readable conflict explanations"
