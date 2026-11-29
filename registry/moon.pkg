@@ -1,10 +1,10 @@
 import {
-  "fantianshun9-afk/moonsolve/range",
-  "fantianshun9-afk/moonsolve/version",
+  "moonrabbit-dev/moonsolve/range",
+  "moonrabbit-dev/moonsolve/version",
 }
 
 import {
-  "fantianshun9-afk/moonsolve/range",
-  "fantianshun9-afk/moonsolve/registry",
-  "fantianshun9-afk/moonsolve/version",
+  "moonrabbit-dev/moonsolve/range",
+  "moonrabbit-dev/moonsolve/registry",
+  "moonrabbit-dev/moonsolve/version",
 } for "test"
