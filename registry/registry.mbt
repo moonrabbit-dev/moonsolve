@@ -67,7 +67,10 @@ pub fn Registry::add(self : Registry, pv : PackageVersion) -> Unit {
 ///|
 /// All known versions of `name`, ascending by SemVer precedence.
 /// Empty when the package is unknown.
-pub fn Registry::versions_of(self : Registry, name : String) -> Array[PackageVersion] {
+pub fn Registry::versions_of(
+  self : Registry,
+  name : String,
+) -> Array[PackageVersion] {
   match self.packages.get(name) {
     Some(xs) => xs
     None => []
