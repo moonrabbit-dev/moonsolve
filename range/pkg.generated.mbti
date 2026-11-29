@@ -18,11 +18,14 @@ pub struct Range {
 pub fn Range::complement(Self) -> Self
 pub fn Range::contains(Self, @version.Version) -> Bool
 pub fn Range::empty() -> Self
+pub fn Range::equal(Self, Self) -> Bool
 pub fn Range::exact(@version.Version) -> Self
 pub fn Range::intersect(Self, Self) -> Self
 pub fn Range::is_empty(Self) -> Bool
 pub fn Range::is_subset(Self, Self) -> Bool
 pub fn Range::parse(String) -> Result[Self, String]
+pub fn Range::singleton(Self) -> @version.Version?
+pub fn Range::to_string(Self) -> String
 pub fn Range::union(Self, Self) -> Self
 pub fn Range::universe() -> Self
 
