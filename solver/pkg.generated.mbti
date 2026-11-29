@@ -1,0 +1,48 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fantianshun9-afk/moonsolve/solver"
+
+import {
+  "fantianshun9-afk/moonsolve/range",
+  "fantianshun9-afk/moonsolve/registry",
+  "fantianshun9-afk/moonsolve/version",
+}
+
+// Values
+pub let root_package_name : String
+
+pub fn solve(@registry.Registry, String, @range.Range) -> Result[Map[String, @version.Version], SolveError]
+
+// Errors
+
+// Types and methods
+pub enum IncompatCause {
+  Root
+  NoVersions
+  Dependency(String, @version.Version)
+  Derived(Int32, Int32)
+}
+
+pub struct Incompatibility {
+  id : Int32
+  terms : Array[Term]
+  cause : IncompatCause
+}
+
+pub struct SolveError {
+  root : Int32
+  incompatibilities : Array[Incompatibility]
+  root_package : String
+}
+
+pub struct Term {
+  pkg : String
+  range : @range.Range
+  positive : Bool
+}
+pub fn Term::equal(Self, Self) -> Bool
+pub fn Term::negate(Self) -> Self
+pub fn Term::new(String, @range.Range, Bool) -> Self
+
+// Type aliases
+
+// Traits
